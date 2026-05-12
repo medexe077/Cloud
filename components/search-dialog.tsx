@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { Search, X, BookOpen, FileText, AlertTriangle } from "lucide-react"
+import { useState, useMemo, useEffect } from "react"
+import { Search, X, BookOpen, FileText, AlertTriangle, Command } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { chapters } from "@/lib/course-data"
 import { cn } from "@/lib/utils"
@@ -22,6 +22,7 @@ interface SearchResult {
 
 export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogProps) {
   const [query, setQuery] = useState("")
+  const [selectedIndex, setSelectedIndex] = useState(0)
 
   const results = useMemo(() => {
     if (!query.trim()) return []
@@ -33,7 +34,6 @@ export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogP
       const matchesSearch = (text: string) =>
         searchTerms.every((term) => text.toLowerCase().includes(term))
 
-      // Search chapter title
       if (matchesSearch(chapter.title) || matchesSearch(chapter.description)) {
         matches.push({
           type: "chapter",
@@ -44,7 +44,6 @@ export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogP
         })
       }
 
-      // Search concepts
       chapter.keyConcepts.forEach((concept) => {
         if (matchesSearch(concept.title) || matchesSearch(concept.description)) {
           matches.push({
@@ -57,7 +56,6 @@ export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogP
         }
       })
 
-      // Search definitions
       chapter.definitions.forEach((def) => {
         if (matchesSearch(def.term) || matchesSearch(def.definition)) {
           matches.push({
@@ -70,7 +68,6 @@ export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogP
         }
       })
 
-      // Search exam traps
       chapter.examTraps.forEach((trap) => {
         if (matchesSearch(trap)) {
           matches.push({
@@ -84,8 +81,32 @@ export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogP
       })
     })
 
-    return matches.slice(0, 20)
+    return matches.slice(0, 15)
   }, [query])
+
+  useEffect(() => {
+    setSelectedIndex(0)
+  }, [results])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isOpen) return
+      
+      if (e.key === "ArrowDown") {
+        e.preventDefault()
+        setSelectedIndex(i => Math.min(i + 1, results.length - 1))
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault()
+        setSelectedIndex(i => Math.max(i - 1, 0))
+      } else if (e.key === "Enter" && results[selectedIndex]) {
+        e.preventDefault()
+        handleSelect(results[selectedIndex].chapterId)
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [isOpen, results, selectedIndex])
 
   const handleSelect = (chapterId: number) => {
     onSelectChapter(chapterId)
@@ -101,103 +122,146 @@ export function SearchDialog({ isOpen, onClose, onSelectChapter }: SearchDialogP
   }
 
   const typeColors = {
-    chapter: "text-primary",
-    concept: "text-emerald-500",
-    definition: "text-blue-500",
-    trap: "text-rose-500",
+    chapter: "text-accent",
+    concept: "text-emerald-400",
+    definition: "text-blue-400",
+    trap: "text-rose-400",
+  }
+
+  const typeBg = {
+    chapter: "bg-accent/10",
+    concept: "bg-emerald-500/10",
+    definition: "bg-blue-500/10",
+    trap: "bg-rose-500/10",
   }
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-background/60 backdrop-blur-xl"
           />
 
-          {/* Dialog */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: -20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            className="fixed left-1/2 top-[10%] z-50 w-full max-w-xl -translate-x-1/2 p-4"
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            className="fixed left-1/2 top-[15%] z-50 w-full max-w-2xl -translate-x-1/2 px-4"
           >
-            <div className="overflow-hidden rounded-2xl border border-border/50 bg-card shadow-2xl">
+            <div className="overflow-hidden rounded-2xl glass-card border border-white/10 shadow-2xl shadow-black/20">
               {/* Search input */}
-              <div className="flex items-center gap-3 border-b border-border/50 px-4 py-3">
-                <Search className="h-5 w-5 text-muted-foreground" />
+              <div className="flex items-center gap-4 border-b border-white/5 px-5 py-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+                  <Search className="h-5 w-5 text-accent" />
+                </div>
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search concepts, definitions, exam traps..."
-                  className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                  className="flex-1 bg-transparent text-base font-light outline-none placeholder:text-muted-foreground/50"
                   autoFocus
                 />
                 {query && (
-                  <button
+                  <motion.button
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
                     onClick={() => setQuery("")}
-                    className="text-muted-foreground hover:text-foreground"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <X className="h-4 w-4" />
-                  </button>
+                  </motion.button>
                 )}
               </div>
 
               {/* Results */}
-              <div className="max-h-[60vh] overflow-y-auto p-2">
+              <div className="max-h-[50vh] overflow-y-auto p-3">
                 {!query.trim() ? (
-                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    Start typing to search...
+                  <div className="px-4 py-12 text-center">
+                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted/30">
+                      <Search className="h-8 w-8 text-muted-foreground/50" />
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Start typing to search across all chapters
+                    </p>
                   </div>
                 ) : results.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    No results found for &quot;{query}&quot;
+                  <div className="px-4 py-12 text-center">
+                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/10">
+                      <X className="h-8 w-8 text-rose-400" />
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      No results found for &quot;{query}&quot;
+                    </p>
                   </div>
                 ) : (
                   <div className="space-y-1">
                     {results.map((result, index) => {
                       const Icon = typeIcons[result.type]
+                      const isSelected = index === selectedIndex
                       return (
-                        <button
+                        <motion.button
                           key={index}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.03 }}
                           onClick={() => handleSelect(result.chapterId)}
-                          className="flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted/50"
+                          className={cn(
+                            "flex w-full items-start gap-4 rounded-xl p-4 text-left transition-all",
+                            isSelected
+                              ? "bg-accent/10 ring-1 ring-accent/30"
+                              : "hover:bg-muted/30"
+                          )}
                         >
-                          <Icon
-                            className={cn(
-                              "mt-0.5 h-4 w-4 shrink-0",
-                              typeColors[result.type]
-                            )}
-                          />
+                          <div className={cn(
+                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                            typeBg[result.type]
+                          )}>
+                            <Icon className={cn("h-5 w-5", typeColors[result.type])} />
+                          </div>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium">
+                            <div className="flex items-center gap-3">
+                              <span className="font-medium text-foreground">
                                 {result.title}
                               </span>
-                              <span className="text-xs text-muted-foreground">
+                              <span className="rounded-full bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground">
                                 Ch. {result.chapterId}
                               </span>
                             </div>
-                            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                            <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
                               {result.content}
                             </p>
                           </div>
-                        </button>
+                        </motion.button>
                       )
                     })}
                   </div>
                 )}
               </div>
 
-              {/* Footer hint */}
-              <div className="border-t border-border/50 px-4 py-2 text-center text-xs text-muted-foreground">
-                Press <kbd className="rounded bg-muted px-1.5 py-0.5">Esc</kbd> to close
+              {/* Footer */}
+              <div className="flex items-center justify-between border-t border-white/5 px-5 py-3 text-xs text-muted-foreground">
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1">
+                    <kbd className="rounded-md bg-muted/50 px-1.5 py-0.5 font-mono">↑</kbd>
+                    <kbd className="rounded-md bg-muted/50 px-1.5 py-0.5 font-mono">↓</kbd>
+                    <span className="ml-1">Navigate</span>
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <kbd className="rounded-md bg-muted/50 px-2 py-0.5 font-mono">↵</kbd>
+                    <span className="ml-1">Select</span>
+                  </span>
+                </div>
+                <span className="flex items-center gap-1">
+                  <kbd className="rounded-md bg-muted/50 px-1.5 py-0.5 font-mono">Esc</kbd>
+                  <span className="ml-1">Close</span>
+                </span>
               </div>
             </div>
           </motion.div>

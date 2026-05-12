@@ -3,21 +3,49 @@
 import * as React from "react"
 import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
-import { Button } from "@/components/ui/button"
+import { motion } from "framer-motion"
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = React.useState(false)
+
+  React.useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
+    return (
+      <div className="h-10 w-10 rounded-full glass-card" />
+    )
+  }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
+    <motion.button
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
       onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-      className="rounded-full"
+      className="relative h-10 w-10 rounded-full glass-card flex items-center justify-center group"
+      aria-label="Toggle theme"
     >
-      <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Toggle theme</span>
-    </Button>
+      <motion.div
+        initial={false}
+        animate={{
+          rotate: theme === "dark" ? 180 : 0,
+          scale: theme === "dark" ? 0.8 : 1,
+        }}
+        transition={{ duration: 0.3, ease: "easeInOut" }}
+      >
+        {theme === "dark" ? (
+          <Moon className="h-5 w-5 text-accent transition-colors group-hover:text-accent/80" />
+        ) : (
+          <Sun className="h-5 w-5 text-amber-500 transition-colors group-hover:text-amber-400" />
+        )}
+      </motion.div>
+      
+      {/* Glow effect */}
+      <div className={`absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity ${
+        theme === "dark" ? "bg-accent/10" : "bg-amber-500/10"
+      }`} />
+    </motion.button>
   )
 }
