@@ -10,6 +10,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
+  Sparkles,
+  BookOpen,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { LandingHero } from "@/components/landing-hero"
@@ -17,6 +19,7 @@ import { ChapterSidebar } from "@/components/chapter-sidebar"
 import { ChapterContent } from "@/components/chapter-content"
 import { SearchDialog } from "@/components/search-dialog"
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { chapters, courseInfo } from "@/lib/course-data"
 import { cn } from "@/lib/utils"
 
@@ -97,36 +100,60 @@ export default function CloudComputingCourse() {
   }, [activeChapter])
 
   const currentChapter = chapters.find((c) => c.id === activeChapter)
+  const progressPercentage = (completedChapters.length / chapters.length) * 100
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl">
+      {/* Premium Header */}
+      <header className="sticky top-0 z-40 border-b border-border/50 glass">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
           <div className="flex items-center gap-4">
             {view === "chapter" && (
-              <button
+              <motion.button
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
                 onClick={handleBackToLanding}
                 className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">Back</span>
-              </button>
+              </motion.button>
             )}
-            <h1 className="font-semibold">{courseInfo.title}</h1>
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+                <Sparkles className="h-4 w-4 text-primary" />
+              </div>
+              <div className="hidden sm:block">
+                <h1 className="text-sm font-bold text-foreground">{courseInfo.title}</h1>
+                <p className="text-xs text-muted-foreground">{courseInfo.subtitle}</p>
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Progress indicator */}
+            {view === "chapter" && completedChapters.length > 0 && (
+              <div className="hidden md:flex items-center gap-3 px-4 py-2 rounded-xl glass">
+                <BookOpen className="h-4 w-4 text-primary" />
+                <div className="w-24">
+                  <Progress value={progressPercentage} className="h-1.5" />
+                </div>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {completedChapters.length}/{chapters.length}
+                </span>
+              </div>
+            )}
+
             {/* Search button */}
             <Button
               variant="outline"
               size="sm"
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex items-center gap-2"
+              className="hidden sm:flex items-center gap-2 rounded-xl glass border-border/50"
             >
               <Search className="h-4 w-4" />
               <span className="text-muted-foreground">Search...</span>
-              <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium sm:flex">
+              <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded-md border bg-muted px-1.5 font-mono text-[10px] font-medium sm:flex">
                 <span className="text-xs">⌘</span>K
               </kbd>
             </Button>
@@ -135,7 +162,7 @@ export default function CloudComputingCourse() {
               variant="ghost"
               size="icon"
               onClick={() => setSearchOpen(true)}
-              className="sm:hidden"
+              className="sm:hidden rounded-xl"
             >
               <Search className="h-5 w-5" />
             </Button>
@@ -148,7 +175,7 @@ export default function CloudComputingCourse() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden"
+                className="lg:hidden rounded-xl"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5" />
@@ -177,37 +204,50 @@ export default function CloudComputingCourse() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed inset-y-0 left-0 z-50 w-80 border-r border-border bg-background p-4 lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 w-80 glass border-r border-border/50 p-6 lg:hidden"
             >
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-semibold">Chapters</h2>
+              <div className="mb-6 flex items-center justify-between">
+                <h2 className="font-bold text-lg">Chapters</h2>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl"
                 >
                   <X className="h-5 w-5" />
                 </Button>
               </div>
-              <nav className="space-y-1">
+              
+              {/* Progress */}
+              <div className="mb-6 p-4 rounded-xl bg-primary/5 border border-primary/10">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium text-muted-foreground">Progress</span>
+                  <span className="text-xs font-bold text-primary">{Math.round(progressPercentage)}%</span>
+                </div>
+                <Progress value={progressPercentage} className="h-2" />
+              </div>
+              
+              <nav className="space-y-2">
                 {chapters.map((chapter) => (
                   <button
                     key={chapter.id}
                     onClick={() => handleSelectChapter(chapter.id)}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors",
+                      "flex w-full items-center gap-3 rounded-xl p-4 text-left transition-all",
                       activeChapter === chapter.id
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted"
+                        ? "bg-primary/10 text-primary border border-primary/20"
+                        : "text-muted-foreground hover:bg-muted/50"
                     )}
                   >
-                    <span className="text-xl">{chapter.icon}</span>
-                    <div>
-                      <span className="text-xs opacity-60">Ch. {chapter.id}</span>
-                      <p className="text-sm font-medium">{chapter.shortTitle}</p>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-lg">
+                      {chapter.icon}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[10px] uppercase tracking-wider opacity-60">Chapter {chapter.id}</span>
+                      <p className="text-sm font-semibold truncate">{chapter.shortTitle}</p>
                     </div>
                     {completedChapters.includes(chapter.id) && (
-                      <CheckCircle2 className="ml-auto h-4 w-4 text-emerald-500" />
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
                     )}
                   </button>
                 ))}
@@ -227,7 +267,7 @@ export default function CloudComputingCourse() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <LandingHero onStartLearning={handleStartLearning} />
+              <LandingHero onStartLearning={handleStartLearning} onSelectChapter={handleSelectChapter} />
             </motion.div>
           ) : (
             <motion.div
@@ -249,71 +289,46 @@ export default function CloudComputingCourse() {
                 <div className="min-w-0 flex-1">
                   {currentChapter && (
                     <>
-                      {/* Chapter header */}
-                      <motion.div
-                        key={currentChapter.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mb-8"
-                      >
-                        <div className="mb-4 flex items-center gap-3">
-                          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-2xl">
-                            {currentChapter.icon}
-                          </span>
-                          <div>
-                            <span className="text-sm text-muted-foreground">
-                              Chapter {currentChapter.id}
-                            </span>
-                            <h2 className="text-2xl font-bold">
-                              {currentChapter.title}
-                            </h2>
-                          </div>
-                        </div>
-                        <p className="text-muted-foreground">
-                          {currentChapter.description}
-                        </p>
-                      </motion.div>
-
-                      {/* Chapter content */}
                       <ChapterContent chapter={currentChapter} />
 
                       {/* Navigation footer */}
-                      <div className="mt-12 flex items-center justify-between border-t border-border/50 pt-8">
+                      <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mt-16 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl glass p-6"
+                      >
                         <Button
                           variant="outline"
                           onClick={handlePrevChapter}
                           disabled={activeChapter === 1}
-                          className="gap-2"
+                          className="w-full sm:w-auto gap-2 rounded-xl"
                         >
                           <ChevronLeft className="h-4 w-4" />
-                          Previous
+                          Previous Chapter
                         </Button>
 
                         <Button
                           onClick={handleMarkComplete}
-                          variant={
-                            completedChapters.includes(activeChapter)
-                              ? "outline"
-                              : "default"
-                          }
-                          className="gap-2"
+                          variant={completedChapters.includes(activeChapter) ? "outline" : "default"}
+                          className={cn(
+                            "w-full sm:w-auto gap-2 rounded-xl",
+                            completedChapters.includes(activeChapter) && "border-emerald-500/50 text-emerald-600 dark:text-emerald-400"
+                          )}
                         >
                           <CheckCircle2 className="h-4 w-4" />
-                          {completedChapters.includes(activeChapter)
-                            ? "Completed"
-                            : "Mark Complete"}
+                          {completedChapters.includes(activeChapter) ? "Completed" : "Mark Complete"}
                         </Button>
 
                         <Button
                           variant="outline"
                           onClick={handleNextChapter}
                           disabled={activeChapter === chapters.length}
-                          className="gap-2"
+                          className="w-full sm:w-auto gap-2 rounded-xl"
                         >
-                          Next
+                          Next Chapter
                           <ChevronRight className="h-4 w-4" />
                         </Button>
-                      </div>
+                      </motion.div>
                     </>
                   )}
                 </div>

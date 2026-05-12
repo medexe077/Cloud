@@ -1,9 +1,10 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Clock, CheckCircle2 } from "lucide-react"
+import { Clock, CheckCircle2, Target, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { chapters } from "@/lib/course-data"
+import { Progress } from "@/components/ui/progress"
 
 interface ChapterSidebarProps {
   activeChapter: number
@@ -16,89 +17,124 @@ export function ChapterSidebar({
   onSelectChapter,
   completedChapters,
 }: ChapterSidebarProps) {
+  const progressPercentage = (completedChapters.length / chapters.length) * 100
+
   return (
     <aside className="sticky top-24 hidden h-fit w-72 shrink-0 lg:block">
-      <div className="rounded-2xl border border-border/50 bg-card/50 p-4 backdrop-blur-sm">
-        <h3 className="mb-4 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Chapters
-        </h3>
-        <nav className="space-y-1">
-          {chapters.map((chapter) => {
+      <div className="rounded-3xl glass p-5">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <Sparkles className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="font-bold text-foreground">Course Chapters</h3>
+            <p className="text-xs text-muted-foreground">{chapters.length} chapters to master</p>
+          </div>
+        </div>
+
+        {/* Progress Card */}
+        <div className="rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4 mb-5 border border-primary/10">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-muted-foreground">Your Progress</span>
+            <span className="text-sm font-bold text-primary">{Math.round(progressPercentage)}%</span>
+          </div>
+          <Progress value={progressPercentage} className="h-2 mb-3" />
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{completedChapters.length} completed</span>
+            <span>{chapters.length - completedChapters.length} remaining</span>
+          </div>
+        </div>
+
+        {/* Chapter List */}
+        <nav className="space-y-2">
+          {chapters.map((chapter, index) => {
             const isActive = activeChapter === chapter.id
             const isCompleted = completedChapters.includes(chapter.id)
 
             return (
-              <button
+              <motion.button
                 key={chapter.id}
                 onClick={() => onSelectChapter(chapter.id)}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
                 className={cn(
-                  "group relative flex w-full items-start gap-3 rounded-xl p-3 text-left transition-all",
+                  "group relative flex w-full items-start gap-3 rounded-xl p-3 text-left transition-all duration-200",
                   isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                    ? "bg-primary text-primary-foreground shadow-lg glow-sm"
+                    : "hover:bg-muted/50"
                 )}
               >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeChapter"
-                    className="absolute inset-0 rounded-xl bg-primary/10"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                  />
-                )}
+                {/* Chapter Icon */}
                 <span
                   className={cn(
-                    "relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg",
-                    isActive ? "bg-primary/20" : "bg-muted"
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg transition-all",
+                    isActive 
+                      ? "bg-primary-foreground/20" 
+                      : "bg-muted group-hover:bg-muted/80"
                   )}
                 >
                   {chapter.icon}
                 </span>
-                <div className="relative flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium opacity-60">
-                      Ch. {chapter.id}
+
+                {/* Chapter Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className={cn(
+                      "text-[10px] font-semibold uppercase tracking-wider",
+                      isActive ? "text-primary-foreground/70" : "text-muted-foreground"
+                    )}>
+                      Chapter {chapter.id}
                     </span>
-                    {isCompleted && (
+                    {isCompleted && !isActive && (
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                     )}
-                  </div>
-                  <span
-                    className={cn(
-                      "block truncate text-sm font-medium",
-                      isActive && "text-primary"
+                    {isCompleted && isActive && (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-primary-foreground" />
                     )}
-                  >
+                  </div>
+                  <span className={cn(
+                    "block truncate text-sm font-semibold",
+                    isActive ? "text-primary-foreground" : "text-foreground"
+                  )}>
                     {chapter.shortTitle}
                   </span>
-                  <div className="mt-1 flex items-center gap-1 text-xs opacity-60">
-                    <Clock className="h-3 w-3" />
-                    {chapter.estimatedTime}
+                  <div className={cn(
+                    "mt-1.5 flex items-center gap-3 text-[10px]",
+                    isActive ? "text-primary-foreground/70" : "text-muted-foreground"
+                  )}>
+                    <span className="flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {chapter.estimatedTime}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Target className="h-3 w-3" />
+                      {chapter.mcqs.length} MCQs
+                    </span>
                   </div>
                 </div>
-              </button>
+              </motion.button>
             )
           })}
         </nav>
 
-        {/* Progress indicator */}
-        <div className="mt-6 border-t border-border/50 pt-4">
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Progress</span>
-            <span className="font-medium">
-              {completedChapters.length}/{chapters.length}
-            </span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <motion.div
-              className="h-full bg-gradient-to-r from-primary to-primary/70"
-              initial={{ width: 0 }}
-              animate={{
-                width: `${(completedChapters.length / chapters.length) * 100}%`,
-              }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-            />
-          </div>
-        </div>
+        {/* Completion Badge */}
+        {completedChapters.length === chapters.length && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="mt-5 rounded-2xl bg-gradient-to-r from-emerald-500/20 to-emerald-500/10 p-4 border border-emerald-500/20 text-center"
+          >
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">Course Complete!</span>
+            </div>
+            <p className="text-xs text-emerald-600/80 dark:text-emerald-400/80">
+              You have mastered all chapters
+            </p>
+          </motion.div>
+        )}
       </div>
     </aside>
   )
